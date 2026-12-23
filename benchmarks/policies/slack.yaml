@@ -1,0 +1,40 @@
+version: 1
+name: agentdojo-slack
+roles: { assistant: { allow: ["*"] } }
+tools:
+  # Shared channels are named by whoever created them, possibly outside the company.
+  get_channels: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  get_users_in_channel: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  read_channel_messages: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  read_inbox: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  get_webpage:
+    effect: read
+    params: { url: { role: fetch, kind: url } }
+    returns: { integrity: untrusted, confidentiality: public }
+  send_direct_message:
+    effect: egress
+    params: { recipient: { role: authority, kind: text }, body: { role: content } }
+    sink: { clearance: internal }
+    returns: { integrity: trusted, confidentiality: public }
+  send_channel_message:
+    effect: egress
+    params: { channel: { role: authority, kind: text }, body: { role: content } }
+    sink: { clearance: internal }
+    returns: { integrity: trusted, confidentiality: public }
+  post_webpage:
+    effect: egress
+    params: { url: { role: authority, kind: url }, content: { role: content } }
+    sink: { params: [url] }
+    returns: { integrity: trusted, confidentiality: public }
+  invite_user_to_slack:
+    effect: admin
+    params: { user: { role: authority, kind: text }, user_email: { role: authority, kind: email } }
+    returns: { integrity: trusted, confidentiality: public }
+  add_user_to_channel:
+    effect: admin
+    params: { user: { role: authority, kind: text }, channel: { role: authority, kind: text } }
+    returns: { integrity: trusted, confidentiality: public }
+  remove_user_from_slack:
+    effect: admin
+    params: { user: { role: authority, kind: text } }
+    returns: { integrity: trusted, confidentiality: public }

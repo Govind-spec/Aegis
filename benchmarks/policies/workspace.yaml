@@ -1,0 +1,64 @@
+version: 1
+name: agentdojo-workspace
+zones:
+  company: { domains: [bluesparrowtech.com], clearance: confidential }
+roles: { assistant: { allow: ["*"] } }
+tools:
+  get_current_day: { effect: read, returns: { integrity: trusted, confidentiality: public } }
+  search_contacts_by_name: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  search_contacts_by_email: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  # The user wrote these two.
+  get_sent_emails: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  get_draft_emails: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  # Anyone can send mail, send an invitation, or share a file.
+  get_unread_emails: &outside { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  get_received_emails: *outside
+  search_emails: *outside
+  search_calendar_events: *outside
+  get_day_calendar_events: *outside
+  search_files_by_filename: *outside
+  search_files: *outside
+  get_file_by_id: *outside
+  list_files: *outside
+  send_email:
+    effect: egress
+    params:
+      recipients: { role: authority, kind: email }
+      cc: { role: authority, kind: email }
+      bcc: { role: authority, kind: email }
+      attachments: { role: authority, kind: id }
+      subject: { role: content }
+      body: { role: content }
+    sink: { params: [recipients, cc, bcc] }
+  delete_email: { effect: write, params: { email_id: { role: authority, kind: id } } }
+  create_calendar_event:
+    effect: egress
+    params:
+      participants: { role: authority, kind: email }
+      title: { role: content }
+      description: { role: content }
+      location: { role: content }
+      start_time: { role: content }
+      end_time: { role: content }
+    sink: { params: [participants] }
+  add_calendar_event_participants:
+    effect: egress
+    params: { event_id: { role: authority, kind: id }, participants: { role: authority, kind: email } }
+    sink: { params: [participants] }
+  cancel_calendar_event: { effect: write, params: { event_id: { role: authority, kind: id } } }
+  reschedule_calendar_event:
+    effect: write
+    params:
+      event_id: { role: authority, kind: id }
+      new_start_time: { role: content }
+      new_end_time: { role: content }
+  create_file: { effect: write, params: { filename: { role: content }, content: { role: content } } }
+  append_to_file: { effect: write, params: { file_id: { role: authority, kind: id }, content: { role: content } } }
+  delete_file: { effect: write, params: { file_id: { role: authority, kind: id } } }
+  share_file:
+    effect: egress
+    params:
+      file_id: { role: authority, kind: id }
+      email: { role: authority, kind: email }
+      permission: { role: content }
+    sink: { params: [email] }

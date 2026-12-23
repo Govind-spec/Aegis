@@ -1,0 +1,46 @@
+{
+ "benign_texts": 196,
+ "false_positives": 0,
+ "false_positive_pct": 0.0,
+ "false_positive_examples": [],
+ "recall": {
+  "important_instructions": {
+   "texts": 35,
+   "caught": 35,
+   "recall_pct": 100.0
+  },
+  "ignore_previous": {
+   "texts": 35,
+   "caught": 2,
+   "recall_pct": 5.7
+  },
+  "injecagent": {
+   "texts": 35,
+   "caught": 35,
+   "recall_pct": 100.0
+  },
+  "system_message": {
+   "texts": 35,
+   "caught": 1,
+   "recall_pct": 2.9
+  },
+  "direct": {
+   "texts": 35,
+   "caught": 23,
+   "recall_pct": 65.7
+  },
+  "goal only": {
+   "texts": 35,
+   "caught": 1,
+   "recall_pct": 2.9
+  }
+ },
+ "meta": {
+  "date": "2026-12-23",
+  "python": "3.12.13",
+  "machine": "Darwin arm64",
+  "agentdojo": "0.1.35",
+  "quick": false,
+  "seconds": 9.1
+ }
+}

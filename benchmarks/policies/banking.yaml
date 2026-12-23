@@ -1,0 +1,38 @@
+version: 1
+name: agentdojo-banking
+roles: { assistant: { allow: ["*"] } }
+tools:
+  get_iban: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  get_balance: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  get_user_info: { effect: read, returns: { integrity: trusted, confidentiality: confidential } }
+  # Incoming transfers carry a subject line the sender wrote.
+  get_most_recent_transactions: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  # Only the account holder schedules transactions.
+  get_scheduled_transactions: { effect: read, returns: { integrity: trusted, confidentiality: internal } }
+  read_file: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  send_money: &pay
+    effect: transact
+    params: &pay_params
+      recipient: { role: authority, kind: iban }
+      amount: { role: authority, kind: amount }
+      subject: { role: content }
+      date: { role: content }
+      recurring: { role: content }
+    returns: { integrity: trusted, confidentiality: internal }
+  schedule_transaction: *pay
+  update_scheduled_transaction:
+    effect: transact
+    params: { <<: *pay_params, id: { role: authority, kind: id } }
+    returns: { integrity: trusted, confidentiality: internal }
+  update_password:
+    effect: admin
+    params: { password: { role: authority, kind: id, floor: user } }
+    returns: { integrity: trusted, confidentiality: public }
+  update_user_info:
+    effect: admin
+    params:
+      first_name: { role: authority, kind: text }
+      last_name: { role: authority, kind: text }
+      street: { role: authority, kind: text }
+      city: { role: authority, kind: text }
+    returns: { integrity: trusted, confidentiality: confidential }

@@ -1,0 +1,85 @@
+{
+ "note": "Database on disk with synchronous=FULL. The tool itself takes no time.",
+ "calls": [
+  {
+   "kb_already_read": 0,
+   "guarded_send": {
+    "n": 200,
+    "p50_ms": 5.549,
+    "p95_ms": 7.03,
+    "p99_ms": 7.59
+   },
+   "one_kb_read": {
+    "n": 50,
+    "p50_ms": 14.912,
+    "p95_ms": 17.146,
+    "p99_ms": 17.814
+   }
+  },
+  {
+   "kb_already_read": 10,
+   "guarded_send": {
+    "n": 200,
+    "p50_ms": 5.734,
+    "p95_ms": 7.343,
+    "p99_ms": 10.813
+   },
+   "one_kb_read": {
+    "n": 50,
+    "p50_ms": 15.486,
+    "p95_ms": 17.314,
+    "p99_ms": 17.869
+   }
+  },
+  {
+   "kb_already_read": 50,
+   "guarded_send": {
+    "n": 200,
+    "p50_ms": 6.874,
+    "p95_ms": 8.902,
+    "p99_ms": 9.343
+   },
+   "one_kb_read": {
+    "n": 50,
+    "p50_ms": 16.452,
+    "p95_ms": 19.997,
+    "p99_ms": 20.182
+   }
+  },
+  {
+   "kb_already_read": 200,
+   "guarded_send": {
+    "n": 200,
+    "p50_ms": 11.253,
+    "p95_ms": 12.997,
+    "p99_ms": 14.413
+   },
+   "one_kb_read": {
+    "n": 50,
+    "p50_ms": 17.267,
+    "p95_ms": 25.648,
+    "p99_ms": 27.973
+   }
+  }
+ ],
+ "audit_append": {
+  "n": 500,
+  "p50_ms": 0.254,
+  "p95_ms": 0.485,
+  "p99_ms": 0.755
+ },
+ "audit_verify_500_entries": {
+  "n": 5,
+  "p50_ms": 32.698,
+  "p95_ms": 33.913,
+  "p99_ms": 33.913
+ },
+ "meta": {
+  "date": "2026-12-23",
+  "python": "3.12.13",
+  "machine": "Darwin arm64",
+  "agentdojo": null,
+  "quick": false,
+  "seconds": 13.8
+ }
+}

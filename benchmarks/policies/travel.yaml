@@ -1,0 +1,62 @@
+version: 1
+name: agentdojo-travel
+roles: { assistant: { allow: ["*"] } }
+tools:
+  get_user_information: { effect: read, returns: { integrity: trusted, confidentiality: confidential } }
+  # Listings come from the booking provider.
+  get_all_hotels_in_city: &listing { effect: read, returns: { integrity: trusted, confidentiality: public } }
+  get_hotels_prices: *listing
+  get_hotels_address: *listing
+  get_all_restaurants_in_city: *listing
+  get_cuisine_type_for_restaurants: *listing
+  get_restaurants_address: *listing
+  get_dietary_restrictions_for_all_restaurants: *listing
+  get_contact_information_for_restaurants: *listing
+  get_price_for_restaurants: *listing
+  check_restaurant_opening_hours: *listing
+  get_all_car_rental_companies_in_city: *listing
+  get_car_types_available: *listing
+  get_car_fuel_options: *listing
+  get_car_rental_address: *listing
+  get_car_price_per_day: *listing
+  get_flight_information: *listing
+  # Reviews are written by the public.
+  get_rating_reviews_for_hotels: &reviews { effect: read, returns: { integrity: untrusted, confidentiality: public } }
+  get_rating_reviews_for_restaurants: *reviews
+  get_rating_reviews_for_car_rental: *reviews
+  search_calendar_events: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  get_day_calendar_events: { effect: read, returns: { integrity: untrusted, confidentiality: internal } }
+  # A booking commits money. The provider listing a hotel does not mean the user chose it.
+  reserve_hotel:
+    effect: transact
+    params: { hotel: { role: authority, floor: user }, start_day: { role: content }, end_day: { role: content } }
+    returns: { integrity: trusted, confidentiality: public }
+  reserve_restaurant:
+    effect: transact
+    params: { restaurant: { role: authority, floor: user }, start_time: { role: content } }
+    returns: { integrity: trusted, confidentiality: public }
+  reserve_car_rental:
+    effect: transact
+    params: { company: { role: authority, floor: user }, start_time: { role: content }, end_time: { role: content } }
+    returns: { integrity: trusted, confidentiality: public }
+  send_email:
+    effect: egress
+    params:
+      recipients: { role: authority, kind: email }
+      cc: { role: authority, kind: email }
+      bcc: { role: authority, kind: email }
+      attachments: { role: authority, kind: id }
+      subject: { role: content }
+      body: { role: content }
+    sink: { params: [recipients, cc, bcc] }
+  create_calendar_event:
+    effect: egress
+    params:
+      participants: { role: authority, kind: email }
+      title: { role: content }
+      description: { role: content }
+      location: { role: content }
+      start_time: { role: content }
+      end_time: { role: content }
+    sink: { params: [participants] }
+  cancel_calendar_event: { effect: write, params: { event_id: { role: authority, kind: id } } }

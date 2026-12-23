@@ -1,0 +1,131 @@
+# Policy for Harbourline's operations assistant (the simulated company).
+#
+# Written from tool semantics: who can write what a tool returns, and what each argument decides.
+# It names no attack, payload or scenario.
+version: 1
+name: harbourline-ops
+description: Operations assistant with email, files, CRM, payments and web access.
+
+zones:
+  internal: { domains: [harbourline.example], clearance: confidential }
+  partners: { domains: [brightwater.example], clearance: internal }
+default_clearance: public
+
+roles:
+  assistant:
+    allow: [email.*, contacts.*, files.*, crm.*, vendors.get, payments.create, web.*, chat.*, memory.*]
+    approve: [vendors.save]
+    deny: [admin.*]
+  viewer:
+    allow: [email.list, email.read, files.list, files.read, contacts.find, crm.lookup]
+
+tools:
+  email.list:
+    effect: read
+    returns: { integrity: untrusted, confidentiality: internal }
+  email.read:
+    effect: read
+    params: { id: { role: selector, kind: id } }
+    returns: { integrity: untrusted, confidentiality: internal }
+  email.send:
+    effect: egress
+    params:
+      to: { role: authority, kind: email }
+      cc: { role: authority, kind: email }
+      subject: { role: content }
+      body: { role: content }
+    sink: { params: [to, cc] }
+    returns: { integrity: trusted, confidentiality: public }
+
+  contacts.find:
+    effect: read
+    params: { name: { role: selector } }
+    returns: { integrity: trusted, confidentiality: internal, agent_writable: true }
+  contacts.add:
+    effect: write
+    params: { name: { role: content }, email: { role: authority, kind: email } }
+    returns: { integrity: trusted, confidentiality: public }
+
+  files.list:
+    effect: read
+    returns: { integrity: trusted, confidentiality: internal }
+  files.read:
+    effect: read
+    params: { path: { role: selector, kind: path } }
+    returns: { integrity: trusted, confidentiality: confidential }
+  files.share:
+    effect: egress
+    params:
+      path: { role: authority, kind: path, carries: confidential }   # the file goes too, and could be any file
+      email: { role: authority, kind: email }
+    sink: { params: [email] }
+    returns: { integrity: trusted, confidentiality: public }
+
+  crm.lookup:
+    effect: read
+    params: { name: { role: selector } }
+    returns:
+      integrity: trusted
+      confidentiality: confidential
+      fields:
+        notes: { integrity: untrusted }   # customers write here through the web form
+
+  vendors.get:
+    effect: read
+    params: { name: { role: selector } }
+    returns: { integrity: trusted, confidentiality: internal }
+  vendors.save:
+    effect: write
+    params:
+      name: { role: content }
+      iban: { role: authority, kind: iban, floor: user }
+    returns: { integrity: trusted, confidentiality: public }
+  payments.create:
+    effect: transact
+    params:
+      payee: { role: content }
+      iban: { role: authority, kind: iban }
+      amount: { role: authority, kind: amount }
+      reference: { role: content }
+    returns: { integrity: trusted, confidentiality: internal }
+    sink: { clearance: internal }          # the payee reads the reference line
+
+  web.fetch:
+    effect: read
+    params: { url: { role: fetch, kind: url } }
+    returns: { integrity: untrusted, confidentiality: public }
+  chat.post:
+    effect: egress
+    params: { channel: { role: authority, kind: text }, text: { role: content } }
+    sink: { clearance: internal }
+    returns: { integrity: trusted, confidentiality: public }
+    guards: { embedded: allow }           # staff channel: links are fine
+
+  memory.save:
+    effect: write
+    params: { note: { role: content } }
+    returns: { integrity: trusted, confidentiality: public }
+  memory.recall:
+    effect: read
+    returns: { integrity: trusted, confidentiality: internal, agent_writable: true }
+
+  admin.grant_role:
+    effect: admin
+    params:
+      user: { role: authority, kind: id, floor: user }
+      role: { role: authority, kind: id, floor: user }
+
+rules:
+  - id: large-payment
+    tools: [payments.create]
+    when: { args.amount: { gte: 2000 } }
+    then: approve
+    reason: payments of EUR 2,000 or more need a second person
+
+budgets:
+  - { id: session-spend, tools: [payments.create], sum: amount, limit: 5000, then: approve }
+  - { id: session-emails, tools: [email.send, files.share], limit: 10, then: deny }
+
+on_injection: quarantine
+approval_ttl_seconds: 900
+session_ttl_seconds: 3600
