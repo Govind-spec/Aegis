@@ -10,6 +10,18 @@ export function takeToken(): string | null {
   return sessionStorage.getItem(KEY);
 }
 
+/** The local demo needs no sign-in and hands over its token. A real gateway answers null. */
+export async function openToken(): Promise<boolean> {
+  try {
+    const { token } = await (await fetch("/v1/sign-in")).json();
+    if (typeof token !== "string") return false;
+    setToken(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const setToken = (token: string) => sessionStorage.setItem(KEY, token);
 export const dropToken = () => sessionStorage.removeItem(KEY);
 

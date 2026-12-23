@@ -172,4 +172,4 @@ Entries after the newest checkpoint have only the chain. The log stores digests 
 | A small policy language of its own, not Rego | Rules can only tighten, and unknown keys are errors. That is simple to guarantee in a small language | Less expressive. The `facts` document is plain JSON and could go to OPA |
 | The policy describes tools, not attacks | It does not need updating when attackers change their words | Somebody must label every tool. `aegis policy draft` starts it off cautiously |
 | React dashboard, committed as built files | The demo runs without Node | A rebuilt bundle in the diff |
-| No accounts or single sign-on | Out of scope. One operator token on localhost keeps the demo honest | A real deployment must put its own login in front, and record who approved |
+| No accounts or single sign-on | Out of scope. A gateway has one operator token. The demo opens without it, on this machine only, because its company is simulated | A real deployment must put its own login in front, and record who approved |

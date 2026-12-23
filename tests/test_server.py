@@ -7,6 +7,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from aegis import cli
 from aegis.core.gateway import Gateway, _excerpt
 from aegis.core.keys import KeyRing
 from aegis.core.labels import Confidentiality, Integrity
@@ -59,6 +60,39 @@ def test_operator_routes_reject_every_other_credential(api, route):
     assert api.get(f"/v1/ops/{route}", headers=api.op).status_code == 200
     for headers in ({}, agent, api.host, bearer("x"), {"authorization": "Basic x"}):
         assert api.get(f"/v1/ops/{route}", headers=headers).status_code == 401
+
+
+def test_only_the_local_demo_opens_without_a_token(h, monkeypatch, api):
+    assert api.get("/v1/sign-in").json() == {"token": None}
+    with pytest.raises(ValueError, match="simulated company"):
+        create_app(h.gateway, open_access=True)
+
+    started = {}
+    monkeypatch.setattr("uvicorn.run", lambda app, **_: started.update(app=app))
+
+    def token_for(*argv):
+        cli.main(list(argv))
+        with TestClient(started["app"], base_url="http://127.0.0.1") as client:
+            token = client.get("/v1/sign-in").json()["token"]
+            assert client.get("/v1/ops/overview").status_code == 401
+            assert client.get("/v1/sign-in", headers={"host": "evil.example"}).status_code == 400
+            assert "access-control-allow-origin" not in client.get("/v1/sign-in").headers
+            return token and client.get("/v1/ops/overview", headers=bearer(token)).status_code
+
+    assert token_for("demo") == 200
+    assert token_for("demo", "--host", "0.0.0.0") is None  # noqa: S104
+    assert token_for("demo", "--allow-host", "demo.example") is None
+
+
+def test_a_real_gateway_never_hands_out_its_token(tmp_path, monkeypatch, capsys):
+    keys, started = KeyRing.load(tmp_path / "keys"), {}
+    with TestClient(create_tool_app(ToolServer(World(), keys.warrant_public))) as remote:
+        monkeypatch.setattr("aegis.server.toolserver.HttpExecutor", lambda *_, **__: HttpExecutor("", remote))
+        monkeypatch.setattr("uvicorn.run", lambda app, **_: started.update(app=app))
+        cli.main(["serve", "--policy", str(cli.DEFAULT_POLICY), "--tool-server", "x", "--data", str(tmp_path)])
+        with TestClient(started["app"], base_url="http://127.0.0.1") as client:
+            assert client.get("/v1/sign-in").json() == {"token": None}
+    assert f"#token={keys.operator_token}" in capsys.readouterr().out
 
 
 def test_an_agent_cannot_approve_itself_or_open_sessions(api):

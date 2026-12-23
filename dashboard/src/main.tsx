@@ -3,7 +3,7 @@ import "@fontsource-variable/spline-sans-mono/index.css";
 import "./styles.css";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { dropToken, get, setToken, takeToken } from "./api";
+import { dropToken, get, openToken, setToken, takeToken } from "./api";
 import { Inspector } from "./inspector";
 import { LiveProvider, useLive } from "./live";
 import { Problem, useAction } from "./ui";
@@ -107,16 +107,25 @@ function SignIn({ onDone }: { onDone: () => void }) {
 }
 
 function Root() {
-  const [signedIn, setSignedIn] = useState(() => takeToken() !== null);
+  const [access, setAccess] = useState<"in" | "asking" | "out">(() => (takeToken() === null ? "asking" : "in"));
   useEffect(() => {
+    if (access !== "asking") return;
+    let current = true;
+    void openToken().then((open) => current && setAccess(open ? "in" : "out"));
+    return () => {
+      current = false;
+    };
+  }, [access]);
+  useEffect(() => {
+    // Also how a page left open finds its way back after the demo was restarted.
     const out = () => {
       dropToken();
-      setSignedIn(false);
+      setAccess("asking");
     };
     const link = () => {
       if (location.hash.startsWith("#token=")) {
         takeToken();
-        setSignedIn(true);
+        setAccess("in");
       }
     };
     addEventListener("aegis:signed-out", out);
@@ -126,7 +135,8 @@ function Root() {
       removeEventListener("hashchange", link);
     };
   }, []);
-  return signedIn ? <LiveProvider><App /></LiveProvider> : <SignIn onDone={() => setSignedIn(true)} />;
+  if (access === "asking") return null;
+  return access === "in" ? <LiveProvider><App /></LiveProvider> : <SignIn onDone={() => setAccess("in")} />;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><Root /></StrictMode>);

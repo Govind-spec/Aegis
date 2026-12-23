@@ -33,16 +33,21 @@ def _serve(gateway: Gateway, args: argparse.Namespace, **options: Any) -> None:
     if not report.ok:
         sys.exit(f"refusing to start: the audit log fails verification\n{json.dumps(report.problems, indent=2)}")
     hosts = ["127.0.0.1", "localhost", *([args.host] if args.host not in ("0.0.0.0", "::") else []), *args.allow_host]  # noqa: S104
+    # Only the simulator, and only while nobody on another machine can reach it.
+    open_access = "lab" in options and args.host in ("127.0.0.1", "localhost", "::1") and not args.allow_host
     app = create_app(
         gateway,
         allowed_hosts=hosts,
+        open_access=open_access,
         benchmarks=ROOT / "benchmarks" / "results",
         policy_text=args.policy.read_text(encoding="utf-8"),
         **options,
     )
-    # The token sits in the fragment, which browsers never send to a server or log.
     shown = "127.0.0.1" if args.host == "0.0.0.0" else args.host  # noqa: S104
-    link = f"http://{shown}:{args.port}/#token={gateway.keys.operator_token}"
+    link = f"http://{shown}:{args.port}/"
+    if not open_access:
+        # The token sits in the fragment, which browsers never send to a server or log.
+        link += f"#token={gateway.keys.operator_token}"
     print(f"\n  Aegis {__version__}\n  Dashboard: {link}\n", flush=True)
     if getattr(args, "open", False):
         webbrowser.open(link)

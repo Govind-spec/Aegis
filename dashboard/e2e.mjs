@@ -19,7 +19,7 @@ const link = await new Promise((resolve, reject) => {
   let out = "";
   server.stdout.on("data", (d) => {
     out += d;
-    const found = /http:\S+#token=\S+/.exec(out);
+    const found = /http:\S+/.exec(out);
     if (found) resolve(found[0]);
   });
   server.stderr.on("data", (d) => process.stderr.write(d));
@@ -39,7 +39,7 @@ async function open(options) {
   page.on("pageerror", (e) => problems.push(String(e)));
   await page.goto(link);
   await page.getByText("Live", { exact: true }).waitFor();
-  assert(!page.url().includes("token"), "the token must leave the address bar");
+  assert(!page.url().includes("token"), "no token in the address bar");
   return page;
 }
 const visit = async (page, path) => {
@@ -93,6 +93,12 @@ async function film(page) {
 
 try {
   const page = await open({ viewport: { width: 1440, height: 1000 }, colorScheme: "light" });
+
+  // A tab that still holds the token of an earlier demo lets itself in again.
+  await page.evaluate(() => sessionStorage.setItem("aegis.token", "from-an-earlier-demo"));
+  await page.reload();
+  await page.getByText("Live", { exact: true }).waitFor();
+  problems.splice(0, problems.length, ...problems.filter((p) => !p.includes("401")));
 
   // A payment to a laundered account is held, shown with its history, and stopped by a person.
   await visit(page, "lab/laundered-account");

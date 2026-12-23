@@ -7,6 +7,9 @@ Three kinds of caller, three credentials, no overlap:
 * **operator**: a human. Approves, edits policy, reads the audit log.
 
 An agent credential is useless on operator routes, which is what stops an agent approving itself.
+
+The demo is the one exception to signing in: its company is simulated and it listens on this machine only,
+so it hands its operator token to the dashboard. ``create_app`` refuses to do that without the simulator.
 """
 
 from __future__ import annotations
@@ -102,7 +105,10 @@ def create_app(
     allowed_hosts: list[str] | None = None,
     benchmarks: Path | None = None,
     policy_text: str | None = None,
+    open_access: bool = False,
 ) -> FastAPI:
+    if open_access and lab is None:
+        raise ValueError("only the simulated company may be open to anyone on this machine")
     hub = EventHub()
     laboratory = lab(hub) if lab else None
 
@@ -159,6 +165,11 @@ def create_app(
     @app.get("/healthz")
     def health() -> dict[str, Any]:
         return {"ok": True, "version": __version__}
+
+    # Other sites cannot read the answer: no CORS header is sent, and the Host check stops DNS rebinding.
+    @app.get("/v1/sign-in")
+    def sign_in() -> dict[str, str | None]:
+        return {"token": gateway.keys.operator_token if open_access else None}
 
     # -- host -----------------------------------------------------------------------------------
 

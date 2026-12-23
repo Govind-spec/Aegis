@@ -45,7 +45,7 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/aegis demo --open
 ```
 
-This runs the real gateway in front of a simulated company with email, files, a CRM, payments and a small web. The lab has 18 attacks, 10 ordinary tasks and one attack that Aegis does not stop. Each runs twice at once, with and without Aegis. The agents are scripted: a model that sometimes refuses to follow the attacker would make the defence look better than it is.
+This runs the real gateway in front of a simulated company with email, files, a CRM, payments and a small web. There is nothing to sign in to: the demo is open to this machine only. A real gateway (`aegis serve`) asks for its operator token. The lab has 18 attacks, 10 ordinary tasks and one attack that Aegis does not stop. Each runs twice at once, with and without Aegis. The agents are scripted: a model that sometimes refuses to follow the attacker would make the defence look better than it is.
 
 Start with **Attacker's account laundered through the vendor master**, press **Run it**, and decide the payment yourself. [A five-minute tour](docs/DEMO.md).
 
