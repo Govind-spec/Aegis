@@ -97,24 +97,19 @@ The [five-minute tour](docs/DEMO.md) goes further.
 ## How it works
 
 ```mermaid
-flowchart LR
-    U([User]) -->|request| H[Your application]
-    H -->|opens a session,<br/>states the request| G
-    A[AI agent<br/><i>assumed hostile</i>] -->|asks for a tool call| G
-
-    subgraph G[Aegis gateway]
-        direction TB
-        P[Permissions<br/>and rules] --> O[Origin of<br/>each value]
-        O --> F[Where data<br/>is going]
-        F --> B[Budgets]
-    end
-
-    G -->|unsure| M([Person])
-    M -->|approves this<br/>exact call| G
-    G -->|signed single-use<br/>warrant| T[Tool server<br/><i>checks again itself</i>]
-    T -->|result| L[Label who could<br/>have written it]
-    L --> A
-    G -.->|before anything runs| D[(Tamper-evident<br/>audit log)]
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart TB
+    H["<b>Your application</b><br/>passes on what the user asked for"] --> G
+    A["<b>AI agent</b> (assumed hostile)<br/>asks for a tool call"] --> G
+    G["<b>Aegis decides</b><br/>permissions · origin of each value<br/>where data is going · budgets"]
+    G -.->|"written first"| D[("Tamper-evident<br/>audit log")]
+    G -->|refuse| X["Nothing runs"]
+    G -->|unsure| M(["<b>A person</b><br/>sees the evidence"])
+    G -->|allow| W["<b>Signed warrant</b><br/>for this exact call, once"]
+    M -->|approves| W
+    M -->|rejects| X
+    W --> T["<b>Tool server</b><br/>checks the warrant itself, then acts"]
+    T --> L["<b>Result</b>, labelled with who could have<br/>written it, goes back to the agent"]
 ```
 
 1. **Your application opens a session** and passes on what the user asked for, in the user's own words.
